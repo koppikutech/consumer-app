@@ -16,6 +16,7 @@ import useRequest from "@/hooks/useRequest";
 import analytics from "@/services/firebase-analytics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFeatureStore } from "@/store/feature.store";
+import { useOrderStore } from "@/store/order.store";
 
 const CheckoutTabBar = () => {
   const request = useGlobalRequest();
@@ -27,6 +28,10 @@ const CheckoutTabBar = () => {
   const { phoneNumber, countryCode, customerInfo, customerId } = useAuthStore();
   const { extra } = Constants.expoConfig;
   const { itemDiscount } = useFeatureStore();
+  const { recievingMethod, roomServiceSpotId, roomServiceTime } = useOrderStore();
+
+  const isRoomService = recievingMethod === "RoomService";
+  const isOrderReady = !isRoomService || (!!roomServiceSpotId && !!roomServiceTime);
 
   const [razorpay_key, setRazorpayKey] = useState("");
   const { resetCart } = useCartStore();
@@ -57,6 +62,10 @@ const CheckoutTabBar = () => {
         customer_email: customerInfo?.email ?? "",
         customer_phone: "+" + countryCode + phoneNumber,
         notes,
+        ...(isRoomService && {
+          room_service_spot_id: roomServiceSpotId,
+          room_service_time: roomServiceTime,
+        }),
       });
 
       if (!response.success) {
@@ -79,6 +88,10 @@ const CheckoutTabBar = () => {
       customer_email: customerInfo?.email ?? "",
       customer_phone: "+" + countryCode + phoneNumber,
       notes,
+      ...(isRoomService && {
+        room_service_spot_id: roomServiceSpotId,
+        room_service_time: roomServiceTime,
+      }),
     });
 
     if (!response.success) {
@@ -277,7 +290,7 @@ const CheckoutTabBar = () => {
         <Pressable
           className="flex flex-row items-center justify-center bg-primary rounded-full p-6 flex-1"
           onPress={proceedToPayment}
-          disabled={isLoading}>
+          disabled={isLoading || !isOrderReady}>
           <View className="flex flex-row items-center">
             <Text className="text-base text-white font-alfredinoSemirounded uppercase">
               PLACE ORDER

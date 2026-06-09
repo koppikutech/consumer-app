@@ -14,6 +14,14 @@ import useRequest from "./useRequest";
 import useLoading from "@/context/LoadingContext";
 import analytics from "@/services/firebase-analytics";
 import { generateFirebaseItem } from "@/utils";
+import {
+  ROOM_SERVICE_FEE_BASE_PRICE,
+  ROOM_SERVICE_FEE_ITEM_CODE,
+  ROOM_SERVICE_FEE_ITEM_TITLE,
+} from "@/constant/roomService";
+
+// Module-level lock to prevent concurrent double-add of the fee item
+let addFeeItemInFlight = false;
 
 const useCart = () => {
   const segments: string[] = useSegments();
@@ -204,6 +212,52 @@ const useCart = () => {
     return response.data;
   };
 
+  const addFeeItem = async (signal: AbortSignal) => {
+    if (!customerId) return;
+    if (addFeeItemInFlight) return;
+    const existing = getItemOnCart(ROOM_SERVICE_FEE_ITEM_CODE);
+    if (existing) return existing;
+
+    addFeeItemInFlight = true;
+    try {
+      const response = await request.post<AddCartType>(
+        CART.add,
+        {
+          user_id: customerId,
+          item_code: ROOM_SERVICE_FEE_ITEM_CODE,
+          item_title: ROOM_SERVICE_FEE_ITEM_TITLE,
+          transaction_discount: "0",
+          transaction_discount_amount: "0",
+          item_discount: "0",
+          item_discount_amount: "0",
+          quantity: 1,
+          base_price: ROOM_SERVICE_FEE_BASE_PRICE,
+          modifiers: [],
+        },
+        { signal },
+      );
+
+      if (response.isCancel) return;
+      if (!response.success) return Alert.alert("Room Service", response.errorMessage ?? "Failed to add room service fee");
+
+      addCart(response?.data?.cart);
+      recalculateTotals();
+      await get(signal); // hydrate full cart shape
+      return response.data;
+    } finally {
+      addFeeItemInFlight = false;
+    }
+  };
+
+  const removeFeeItem = async (signal: AbortSignal) => {
+    if (!customerId) return;
+
+    const existing = getItemOnCart(ROOM_SERVICE_FEE_ITEM_CODE);
+    if (!existing) return;
+
+    return await removeItem(signal, existing.id);
+  };
+
   return {
     get,
     add,
@@ -212,6 +266,8 @@ const useCart = () => {
     remove,
     getItemOnCart,
     updateModifier,
+    addFeeItem,
+    removeFeeItem,
   };
 };
 export default useCart;

@@ -3,6 +3,7 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
+  StyleSheet,
   Text,
   View,
   TextInput,
@@ -32,16 +33,24 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
+import RoomServiceSheet, { RoomServiceConfirmPayload } from "@/components/RoomServiceSheet";
 
 const CheckoutScreen = () => {
   const color = useColorPalette();
   const { setActiveTabUI } = useTabsUIStore();
   const { isLoading, setLoading, setOrderId } = usePaymentStore();
   const { bottom } = useSafeAreaInsets();
-  const { recievingMethod } = useOrderStore();
+  const {
+    recievingMethod,
+    setRecievingMethod,
+    roomServiceSpotId,
+    setRoomServiceSpotId,
+    roomServiceTime,
+    setRoomServiceTime,
+  } = useOrderStore();
   const { nearestLocation } = useNearestLocationStore();
   const { cart } = useCartStore();
-  const { get, remove } = useCart();
+  const { get, remove, addFeeItem, removeFeeItem } = useCart();
   const { outlet } = useOutletStore();
   const {
     discountCode,
@@ -55,6 +64,44 @@ const CheckoutScreen = () => {
 
   const [layout, setLayout] = useState<LayoutRectangle | null>(null);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+
+  // Room Service local state
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [rsSpotName, setRsSpotName] = useState<string | null>(null);
+  const [rsTimeLabel, setRsTimeLabel] = useState<string | null>(null);
+  const roomServiceAvailable = !!outlet?.room_service?.enabled;
+  const isRoomService = recievingMethod === "RoomService";
+
+  const abortRef = React.useRef(new AbortController());
+  const isSwitchingRef = React.useRef(false);
+
+  const handleTabSwitch = async (tab: "Pickup" | "RoomService") => {
+    if (tab === recievingMethod) return;
+    if (isSwitchingRef.current) return;
+    isSwitchingRef.current = true;
+    try {
+      const signal = abortRef.current.signal;
+      if (tab === "RoomService") {
+        await addFeeItem(signal);
+        setRecievingMethod("RoomService");
+      } else {
+        await removeFeeItem(signal);
+        setRecievingMethod("Pickup");
+        setRsSpotName(null);
+        setRsTimeLabel(null);
+      }
+    } finally {
+      isSwitchingRef.current = false;
+    }
+  };
+
+  const handleConfirmRoomService = (payload: RoomServiceConfirmPayload) => {
+    setRoomServiceSpotId(payload.spotId);
+    setRoomServiceTime(payload.time);
+    setRsSpotName(payload.spotName);
+    setRsTimeLabel(payload.timeLabel);
+    setSheetOpen(false);
+  };
 
   const handleKeyboardShow = () => {
     setIsKeyboardVisible(true);
@@ -214,6 +261,33 @@ const CheckoutScreen = () => {
               </View>
             </View>
 
+            {roomServiceAvailable && (
+              <View style={styles.segmented} className="mx-container">
+                <Pressable
+                  style={[styles.segTab, !isRoomService && styles.segTabActive]}
+                  onPress={() => handleTabSwitch("Pickup")}>
+                  <Text
+                    style={[
+                      styles.segTabText,
+                      !isRoomService && styles.segTabTextActive,
+                    ]}>
+                    Pickup
+                  </Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.segTab, isRoomService && styles.segTabActive]}
+                  onPress={() => handleTabSwitch("RoomService")}>
+                  <Text
+                    style={[
+                      styles.segTabText,
+                      isRoomService && styles.segTabTextActive,
+                    ]}>
+                    Room Service
+                  </Text>
+                </Pressable>
+              </View>
+            )}
+
             <Pressable
               className="flex flex-row items-center mt-6 mx-container bg-white rounded-xl p-4"
               onPress={() => router.navigate("/(outlet)")}
@@ -250,6 +324,53 @@ const CheckoutScreen = () => {
                 />
               </View>
             </Pressable>
+
+            {!isRoomService && roomServiceAvailable && (
+              <Pressable
+                style={styles.tryRsBanner}
+                className="mx-container"
+                onPress={() => handleTabSwitch("RoomService")}>
+                <Text style={{ fontSize: 16 }}>🔔</Text>
+                <View style={{ flex: 1, marginLeft: 10 }}>
+                  <Text style={styles.tryRsTitle}>Try Room Service</Text>
+                  <Text style={styles.tryRsDesc}>
+                    Drinks delivered to your spot · +RM 1.00
+                  </Text>
+                </View>
+                <Text style={{ color: "#486A34" }}>→</Text>
+              </Pressable>
+            )}
+
+            {isRoomService && (
+              <View style={styles.rsCard} className="mx-container">
+                <View style={styles.rsCardHeader}>
+                  <Text style={styles.rsCardTitle}>⏱ ROOM SERVICE DETAILS</Text>
+                  <Pressable onPress={() => setSheetOpen(true)}>
+                    <Text style={styles.rsCardChange}>✏ Change</Text>
+                  </Pressable>
+                </View>
+                <View style={styles.rsRow}>
+                  <Text style={styles.rsRowLabel}>OUTLET</Text>
+                  <Text style={styles.rsRowValue}>{outlet?.name}</Text>
+                </View>
+                <View style={styles.rsRow}>
+                  <Text style={styles.rsRowLabel}>DELIVER TO</Text>
+                  <Text style={styles.rsRowValue}>
+                    {rsSpotName ?? (
+                      <Text style={{ color: "#aaa" }}>Select a spot</Text>
+                    )}
+                  </Text>
+                </View>
+                <View style={styles.rsRow}>
+                  <Text style={styles.rsRowLabel}>DELIVERY TIME</Text>
+                  <Text style={styles.rsRowValue}>
+                    {rsTimeLabel ?? (
+                      <Text style={{ color: "#aaa" }}>Select a time</Text>
+                    )}
+                  </Text>
+                </View>
+              </View>
+            )}
 
             <Text className="text-xl text-primary font-jostMedium px-container mt-6">
               Order Summary
@@ -617,8 +738,109 @@ const CheckoutScreen = () => {
           </ScrollView>
         </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
+
+      {outlet?.room_service && (
+        <RoomServiceSheet
+          visible={sheetOpen}
+          spots={outlet.room_service.spots}
+          availableHours={outlet.room_service.available_hours}
+          onConfirm={handleConfirmRoomService}
+          onClose={() => setSheetOpen(false)}
+        />
+      )}
     </SafeAreaView>
   );
 };
+
+const styles = StyleSheet.create({
+  segmented: {
+    flexDirection: "row",
+    backgroundColor: "#fff",
+    borderRadius: 999,
+    padding: 3,
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: "rgba(72,106,52,0.15)",
+  },
+  segTab: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  segTabActive: {
+    backgroundColor: "#486A34",
+  },
+  segTabText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#486A34",
+  },
+  segTabTextActive: {
+    color: "#fff",
+  },
+  tryRsBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#fdf6ec",
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: "#c8a86b",
+    borderRadius: 12,
+    padding: 10,
+    marginTop: 10,
+  },
+  tryRsTitle: {
+    fontWeight: "700",
+    fontSize: 13,
+    color: "#2d4a1e",
+  },
+  tryRsDesc: {
+    fontSize: 11,
+    color: "#888",
+    marginTop: 2,
+  },
+  rsCard: {
+    backgroundColor: "#fff",
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 8,
+    borderWidth: 1.5,
+    borderColor: "#486A34",
+    marginTop: 10,
+  },
+  rsCardHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  rsCardTitle: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#486A34",
+    letterSpacing: 0.5,
+  },
+  rsCardChange: {
+    fontSize: 11,
+    color: "#486A34",
+  },
+  rsRow: {
+    paddingVertical: 6,
+    borderTopWidth: 1,
+    borderColor: "#f0f0f0",
+  },
+  rsRowLabel: {
+    fontSize: 9,
+    color: "#aaa",
+    fontWeight: "600",
+  },
+  rsRowValue: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#222",
+    marginTop: 2,
+  },
+});
 
 export default CheckoutScreen;

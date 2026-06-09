@@ -61,6 +61,7 @@ const OrderScreen = () => {
 
   const menuScrollViewRef = useRef<FlashList<any>>(null);
   const categoryScrollViewRef = useRef<FlatList<any>>(null);
+  const hasLoadedMenus = useRef(false);
   const viewabilityConfig = {
     viewAreaCoveragePercentThreshold: 50,
     waitForInteraction: true,
@@ -185,6 +186,7 @@ const OrderScreen = () => {
     // if (!outlet) setOutlet(response.data?.outlet);
     setOutlet(response.data.outlet || response.data?.location);
     setIsClosed(response.data?.location?.service_hours?.Status === "Closed");
+    hasLoadedMenus.current = true;
     cancelOff();
   };
 
@@ -194,7 +196,9 @@ const OrderScreen = () => {
       const { signal } = controller;
 
       const fetch = async () => {
-        await getMenus(signal);
+        if (!hasLoadedMenus.current) {
+          await getMenus(signal);
+        }
         await get(signal);
 
         //log to firebase
@@ -211,6 +215,10 @@ const OrderScreen = () => {
       };
     }, []),
   );
+
+  useEffect(() => {
+    hasLoadedMenus.current = false;
+  }, [outlet?.code, customerId]);
 
   if (isLoading || isCancelled) {
     return (
