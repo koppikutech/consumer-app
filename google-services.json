@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "783669707555",
+    "project_id": "koppiku-11989",
+    "storage_bucket": "koppiku-11989.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:783669707555:android:f4686f32ecd7fa4515c296",
+        "android_client_info": {
+          "package_name": "com.thelaminar.koppiku_stg"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDLcYD-U7mgB5DO53UFPf8I-NIxsmLI_os"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

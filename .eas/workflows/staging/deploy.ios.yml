@@ -1,0 +1,52 @@
+name: Deploy to staging (iOS)
+
+on:
+  push:
+    branches: ["staging"]
+
+jobs:
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    environment: preview
+    env:
+      EAS_BUILD_PROFILE: preview
+  get_ios_build:
+    name: Check for existing ios build
+    needs: [fingerprint]
+    type: get-build
+    environment: preview
+    params:
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      profile: preview
+  build_ios:
+    name: Build iOS
+    needs: [get_ios_build]
+    if: ${{ !needs.get_ios_build.outputs.build_id }}
+    type: build
+    environment: preview
+    env:
+      EAS_BUILD_PROFILE: preview
+    params:
+      platform: ios
+      profile: preview
+  submit_ios_build:
+    name: Submit iOS Build
+    needs: [build_ios]
+    type: submit
+    environment: preview
+    env:
+      EAS_BUILD_PROFILE: preview
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+  publish_ios_update:
+    name: Publish iOS update
+    needs: [get_ios_build]
+    if: ${{ needs.get_ios_build.outputs.build_id }}
+    type: update
+    environment: preview
+    env:
+      EAS_BUILD_PROFILE: preview
+    params:
+      branch: preview
+      platform: ios

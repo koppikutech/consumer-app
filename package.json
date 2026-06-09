@@ -1,0 +1,105 @@
+{
+  "name": "koppiku",
+  "main": "expo-router/entry",
+  "version": "1.0.1",
+  "scripts": {
+    "start": "expo start",
+    "reset-project": "node ./scripts/reset-project.js",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "web": "expo start --web",
+    "test": "jest --watchAll",
+    "lint": "expo lint",
+    "postinstall": "patch-package"
+  },
+  "jest": {
+    "preset": "jest-expo",
+    "setupFilesAfterEnv": [
+      "@testing-library/react-native/extend-expect"
+    ]
+  },
+  "dependencies": {
+    "@expo/html-elements": "^0.11.2",
+    "@expo/vector-icons": "^15.0.2",
+    "@futurejj/react-native-visibility-sensor": "^1.3.8",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-community/hooks": "^3.0.0",
+    "@react-native-community/netinfo": "12.0.1",
+    "@react-native-firebase/analytics": "23.1.0",
+    "@react-native-firebase/app": "23.1.0",
+    "@react-native-firebase/messaging": "23.1.0",
+    "@react-native-firebase/remote-config": "23.1.0",
+    "@react-navigation/native": "^7.0.0",
+    "@shopify/flash-list": "2.0.2",
+    "@uidotdev/usehooks": "^2.4.1",
+    "axios": "^1.7.7",
+    "expo": "^56.0.9",
+    "expo-build-properties": "~56.0.17",
+    "expo-constants": "~56.0.17",
+    "expo-dev-client": "~56.0.19",
+    "expo-device": "~56.0.4",
+    "expo-fix-ios-simulator-arch": "^3.1.0",
+    "expo-font": "~56.0.5",
+    "expo-linear-gradient": "~56.0.4",
+    "expo-linking": "~56.0.13",
+    "expo-location": "~56.0.16",
+    "expo-notifications": "~56.0.16",
+    "expo-router": "~56.2.9",
+    "expo-secure-store": "~56.0.4",
+    "expo-splash-screen": "~56.0.10",
+    "expo-status-bar": "~56.0.4",
+    "expo-store-review": "~56.0.3",
+    "expo-system-ui": "~56.0.5",
+    "expo-task-manager": "~56.0.17",
+    "expo-updates": "~56.0.18",
+    "expo-web-browser": "~56.0.5",
+    "jwt-decode": "^4.0.0",
+    "lucide-react-native": "^0.511.0",
+    "moment": "^2.30.1",
+    "nativewind": "^2.0.11",
+    "postcss": "^8.4.23",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native": "0.85.3",
+    "react-native-edge-to-edge": "1.6.0",
+    "react-native-gesture-handler": "~2.31.1",
+    "react-native-maps": "1.27.2",
+    "react-native-razorpay": "^2.3.0",
+    "react-native-reanimated": "4.3.1",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-screens": "4.25.2",
+    "react-native-svg": "15.15.4",
+    "react-native-web": "^0.21.2",
+    "zustand": "^5.0.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.20.0",
+    "@testing-library/jest-native": "^5.4.3",
+    "@testing-library/react-native": "^13.3.3",
+    "@types/jest": "^29.5.12",
+    "@types/react": "^19.2.17",
+    "@types/react-native-razorpay": "^2.2.6",
+    "@types/react-test-renderer": "^19.0.0",
+    "jest": "^29.2.1",
+    "jest-expo": "~56.0.4",
+    "patch-package": "^8.0.0",
+    "postinstall-postinstall": "^2.1.0",
+    "react-test-renderer": "19.0.0",
+    "tailwindcss": "3.3.2",
+    "typescript": "~6.0.3"
+  },
+  "private": true,
+  "expo": {
+    "doctor": {
+      "reactNativeDirectoryCheck": {
+        "exclude": [
+          "react-native-maps",
+          "jwt-decode",
+          "lucide-react-native",
+          "react-native-razorpay"
+        ],
+        "listUnknownPackages": false
+      }
+    }
+  }
+}
