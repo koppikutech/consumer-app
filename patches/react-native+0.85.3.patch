@@ -1,0 +1,42 @@
+diff --git a/node_modules/react-native/Libraries/BatchedBridge/MessageQueue.js b/node_modules/react-native/Libraries/BatchedBridge/MessageQueue.js
+index b177b30..c9f0795 100644
+--- a/node_modules/react-native/Libraries/BatchedBridge/MessageQueue.js
++++ b/node_modules/react-native/Libraries/BatchedBridge/MessageQueue.js
+@@ -40,7 +40,7 @@ const TRACE_TAG_REACT = 1 << 13;
+ 
+ const DEBUG_INFO_LIMIT = 32;
+ 
+-class MessageQueue {
++const MessageQueue = class {
+   _lazyCallableModules: {[key: string]: (void) => {...}, ...};
+   _queue: [number[], number[], unknown[], number];
+   _successCallbacks: Map<number, ?(...unknown[]) => void>;
+@@ -92,7 +92,7 @@ class MessageQueue {
+ 
+   static spy(spyOrToggle: boolean | ((data: SpyData) => void)) {
+     if (spyOrToggle === true) {
+-      MessageQueue.prototype.__spy = info => {
++      this.prototype.__spy = info => {
+         console.log(
+           `${info.type === TO_JS ? 'N->JS' : 'JS->N'} : ` +
+             `${info.module != null ? info.module + '.' : ''}${info.method}` +
+@@ -100,9 +100,9 @@ class MessageQueue {
+         );
+       };
+     } else if (spyOrToggle === false) {
+-      MessageQueue.prototype.__spy = null;
++      this.prototype.__spy = null;
+     } else {
+-      MessageQueue.prototype.__spy = spyOrToggle;
++      this.prototype.__spy = spyOrToggle;
+     }
+   }
+ 
+@@ -495,6 +495,6 @@ class MessageQueue {
+       }
+     }
+   }
+-}
++};
+ 
+ export default MessageQueue;

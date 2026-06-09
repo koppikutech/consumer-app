@@ -121,9 +121,7 @@
       "razorpay_key": "rzp_live_E0niYScO4KaXqj",
       "base_url": "https://appadmin.koppiku.com"
     },
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
+    "runtimeVersion": "1.1.19",
     "updates": {
       "fallbackToCacheTimeout": 0,
       "url": "https://u.expo.dev/7e0a0335-8ae6-4342-a0e2-e2cf4afe223d"
